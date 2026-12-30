@@ -1,9 +1,8 @@
 {
   "identifier": "rentadomain",
   "name": "rentadomain.sh",
-  "version": "1.0.1",
   "author": "rentadomain.sh",
-  "description": "Rent a domain by the month, never sold. Search the listed names, see each term and its total, and start a rent your person approves.",
+  "description": "Rent a domain name, never own it. Find a name, read its price and its lease, and start a rent your person approves.",
   "homepage": "https://rentadomain.sh/for-agents",
   "cloudEndpoint": "https://rentadomain.sh/mcp",
   "category": "developer",
@@ -13,16 +12,18 @@
     "dns",
     "agents"
   ],
+  "version": "1.0.2",
   "tools": [
     {
       "name": "search_names",
-      "title": "Search listed names",
-      "description": "Lists the domain names rentadomain.sh has for rent right now, each with its monthly price and term menu; call it first, or whenever the user wants a domain and has not named one. Pass the user's own words as the query: names are matched on their host and keywords and ranked by how many words they match, and a miss returns the names closest in spelling.",
+      "title": "Search domain names to rent",
+      "description": "Lists domain names for rent on rentadomain.sh, each with its price and terms; call it first, or whenever the user wants a domain name and has not picked one. Pass the user's own words as the query: names are matched on their host and keywords and ranked by how many words they match, and a miss returns the names closest in spelling. A whole domain name as the query also checks its availability to rent. Pass names, up to 10 whole domain names, to check them all in one call. Pass for, feel, months and budget_monthly_usd with the words to get a ranked shortlist, each name with a reason tied to those answers and its price for that term. A .com, .net, .app, .dev or .org from $15 for the first 12 months, then $35 a year. One charge covers each 12 months and does not come back unless the ID check fails or we cannot give DNS control. The name is rented, never owned. get_name gives a name's own price.",
       "inputSchema": {
         "type": "object",
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
         "properties": {
           "query": {
-            "description": "The person's words for the name they want (a sentence works) or a piece of a host; empty or absent lists every name.",
+            "description": "The person's words for the name they want (a sentence works) or a piece of a host; empty or absent lists names to start with.",
             "type": "string",
             "maxLength": 64
           },
@@ -32,11 +33,71 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 50
+          },
+          "months": {
+            "description": "How long the person needs it, in months, 1 to 12. A name may offer fewer terms; each result row quotes the term its rent page lands on.",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 12
+          },
+          "for": {
+            "description": "What the name is for: business, app, project or launch.",
+            "type": "string",
+            "enum": [
+              "business",
+              "app",
+              "project",
+              "launch"
+            ]
+          },
+          "feel": {
+            "description": "How the name should feel: plain, bold, technical or warm.",
+            "type": "string",
+            "enum": [
+              "plain",
+              "bold",
+              "technical",
+              "warm"
+            ]
+          },
+          "budget_monthly_usd": {
+            "description": "The most the person will pay a month, in whole US dollars, for a name rented by the month. Leave it out for a price by the year, like $15 then $35 a year.",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100000
+          },
+          "names": {
+            "description": "Whole domain names to check in one call, up to 10, in place of query. Each comes back in checked: open (with its price and rent link), taken, not_for_rent, on_site (a .ai, which a person looks up and rents at its url), or not_checked when a limit or a slow lookup stopped it, which never means taken. Only months is read beside it.",
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 512
+            }
           }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "title": "Search domain names to rent"
+      },
+      "_meta": {
+        "ui": {
+          "resourceUri": "ui://rentadomain/rent-card-v22.html"
         },
-        "$schema": "https://json-schema.org/draft/2020-12/schema"
+        "ui/resourceUri": "ui://rentadomain/rent-card-v22.html",
+        "openai/outputTemplate": "ui://rentadomain/rent-card-v22.html",
+        "securitySchemes": [
+          {
+            "type": "noauth"
+          }
+        ]
       },
       "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
         "properties": {
           "query": {
@@ -101,6 +162,77 @@
                   "items": {
                     "type": "string"
                   }
+                },
+                "offer": {
+                  "type": "object",
+                  "properties": {
+                    "term_months": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "paid_months": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "free_months": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "due_today_cents": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "due_today": {
+                      "type": "string"
+                    },
+                    "then_monthly_cents": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "then_monthly": {
+                      "type": "string"
+                    },
+                    "renews_at": {
+                      "type": "string"
+                    },
+                    "later_term_cents": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "later_term": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "term_months",
+                    "paid_months",
+                    "free_months",
+                    "due_today_cents",
+                    "due_today",
+                    "then_monthly_cents",
+                    "then_monthly",
+                    "renews_at"
+                  ],
+                  "additionalProperties": false
+                },
+                "reason": {
+                  "type": "string"
+                },
+                "term_months": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "term_monthly_cents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
                 }
               },
               "required": [
@@ -163,6 +295,64 @@
                 },
                 "rent_url": {
                   "type": "string"
+                },
+                "offer": {
+                  "type": "object",
+                  "properties": {
+                    "term_months": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "paid_months": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "free_months": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "due_today_cents": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "due_today": {
+                      "type": "string"
+                    },
+                    "then_monthly_cents": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "then_monthly": {
+                      "type": "string"
+                    },
+                    "renews_at": {
+                      "type": "string"
+                    },
+                    "later_term_cents": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "later_term": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "term_months",
+                    "paid_months",
+                    "free_months",
+                    "due_today_cents",
+                    "due_today",
+                    "then_monthly_cents",
+                    "then_monthly",
+                    "renews_at"
+                  ],
+                  "additionalProperties": false
                 }
               },
               "required": [
@@ -181,6 +371,64 @@
               "string",
               "null"
             ]
+          },
+          "next_step": {
+            "type": "string"
+          },
+          "checked": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "host": {
+                  "type": "string"
+                },
+                "answer": {
+                  "type": "string",
+                  "enum": [
+                    "open",
+                    "taken",
+                    "not_for_rent",
+                    "on_site",
+                    "not_checked"
+                  ]
+                },
+                "price": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "url": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "rent_url": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "note": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "host",
+                "answer",
+                "price",
+                "url",
+                "rent_url",
+                "note"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "billing": {
+            "description": "Only for a name the general rule is not true of: what its lease charges, and what it pays back.",
+            "type": "string"
           }
         },
         "required": [
@@ -190,35 +438,16 @@
           "closest",
           "closest_why"
         ],
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false
-      },
-      "annotations": {
-        "title": "Search listed names",
-        "readOnlyHint": true,
-        "destructiveHint": false,
-        "idempotentHint": true,
-        "openWorldHint": false
-      },
-      "_meta": {
-        "ui": {
-          "resourceUri": "ui://rentadomain/rent-card-v1.html"
-        },
-        "ui/resourceUri": "ui://rentadomain/rent-card-v1.html",
-        "openai/outputTemplate": "ui://rentadomain/rent-card-v1.html",
-        "securitySchemes": [
-          {
-            "type": "noauth"
-          }
-        ]
       }
     },
     {
       "name": "get_name",
-      "title": "Get one name",
-      "description": "Looks up one domain name on rentadomain.sh: listed, rented or not held, the monthly price for 12, 6 and 1 month terms, the renewal floor and ceiling, the appraisal and the rent URL; call it when the user names a specific domain.",
+      "title": "Look up one domain name",
+      "description": "Looks up one domain name on rentadomain.sh: whether it is available to rent, its price for every term on offer, the appraisal and the rent URL; call it when the user names a specific domain. A .com, .net, .app, .dev or .org from $15 for the first 12 months, then $35 a year. One charge covers each 12 months and does not come back unless the ID check fails or we cannot give DNS control. The name is rented, never owned. get_name gives a name's own price.",
       "inputSchema": {
         "type": "object",
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
         "properties": {
           "host": {
             "type": "string",
@@ -229,10 +458,29 @@
         },
         "required": [
           "host"
-        ],
-        "$schema": "https://json-schema.org/draft/2020-12/schema"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "title": "Look up one domain name"
+      },
+      "_meta": {
+        "ui": {
+          "resourceUri": "ui://rentadomain/rent-card-v22.html"
+        },
+        "ui/resourceUri": "ui://rentadomain/rent-card-v22.html",
+        "openai/outputTemplate": "ui://rentadomain/rent-card-v22.html",
+        "securitySchemes": [
+          {
+            "type": "noauth"
+          }
+        ]
       },
       "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
         "properties": {
           "host": {
@@ -354,6 +602,99 @@
           },
           "next_step": {
             "type": "string"
+          },
+          "offer": {
+            "type": "object",
+            "properties": {
+              "term_months": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "paid_months": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "free_months": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "due_today_cents": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "due_today": {
+                "type": "string"
+              },
+              "then_monthly_cents": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "then_monthly": {
+                "type": "string"
+              },
+              "renews_at": {
+                "type": "string"
+              },
+              "later_term_cents": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "later_term": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "term_months",
+              "paid_months",
+              "free_months",
+              "due_today_cents",
+              "due_today",
+              "then_monthly_cents",
+              "then_monthly",
+              "renews_at"
+            ],
+            "additionalProperties": false
+          },
+          "strength": {
+            "type": "object",
+            "properties": {
+              "score": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "band": {
+                "type": "string",
+                "enum": [
+                  "modest",
+                  "fair",
+                  "strong",
+                  "top"
+                ]
+              },
+              "facts": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "score",
+              "band",
+              "facts"
+            ],
+            "additionalProperties": false
+          },
+          "billing": {
+            "description": "Only for a name the general rule is not true of: what its lease charges, and what it pays back.",
+            "type": "string"
           }
         },
         "required": [
@@ -371,35 +712,16 @@
           "rent_url",
           "next_step"
         ],
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false
-      },
-      "annotations": {
-        "title": "Get one name",
-        "readOnlyHint": true,
-        "destructiveHint": false,
-        "idempotentHint": true,
-        "openWorldHint": false
-      },
-      "_meta": {
-        "ui": {
-          "resourceUri": "ui://rentadomain/rent-card-v1.html"
-        },
-        "ui/resourceUri": "ui://rentadomain/rent-card-v1.html",
-        "openai/outputTemplate": "ui://rentadomain/rent-card-v1.html",
-        "securitySchemes": [
-          {
-            "type": "noauth"
-          }
-        ]
       }
     },
     {
       "name": "get_lease_terms",
-      "title": "Get the lease terms",
-      "description": "Returns the exact lease text for one name and term, its version and sha256, and the never-sell guarantee in one sentence; call it before the human rents, so they read what they sign.",
+      "title": "Read the domain lease",
+      "description": "Returns the exact lease text for one name and term, its version and sha256, and the never-sell guarantee in one sentence; call it before the human rents, so they read what they sign. Clause 16, Agent authorization, comes apart in agent_clause: it applies only to a lease an agent forms under a mandate.",
       "inputSchema": {
         "type": "object",
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
         "properties": {
           "host": {
             "type": "string",
@@ -409,21 +731,44 @@
           },
           "term_months": {
             "default": 12,
-            "description": "The term: 12, 6 or 1 month. The 12 month rate is the listed rate; shorter terms cost more per month.",
+            "description": "The term in months: any whole number from 1 to 12. A 1 month term renews each month at the same rent until cancelled. For a name with a year offer, the 12 month term is that offer, one charge at the start.",
             "type": "number",
             "enum": [
               12,
+              11,
+              10,
+              9,
+              8,
+              7,
               6,
+              5,
+              4,
+              3,
+              2,
               1
             ]
           }
         },
         "required": [
           "host"
-        ],
-        "$schema": "https://json-schema.org/draft/2020-12/schema"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "title": "Read the domain lease"
+      },
+      "_meta": {
+        "securitySchemes": [
+          {
+            "type": "noauth"
+          }
+        ]
       },
       "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
         "properties": {
           "host": {
@@ -480,6 +825,101 @@
           },
           "next_step": {
             "type": "string"
+          },
+          "agent_clause": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "applies": {
+                    "type": "string"
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "text": {
+                    "type": "string"
+                  },
+                  "terms_version": {
+                    "type": "string",
+                    "description": "The version a lease formed under a mandate records."
+                  },
+                  "terms_sha256": {
+                    "type": "string",
+                    "description": "The sha256 of the whole lease formed under a mandate for this name and term: terms_text, then clause 16."
+                  }
+                },
+                "required": [
+                  "applies",
+                  "title",
+                  "text",
+                  "terms_version",
+                  "terms_sha256"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "offer": {
+            "type": "object",
+            "properties": {
+              "term_months": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "paid_months": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "free_months": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "due_today_cents": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "due_today": {
+                "type": "string"
+              },
+              "then_monthly_cents": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "then_monthly": {
+                "type": "string"
+              },
+              "renews_at": {
+                "type": "string"
+              },
+              "later_term_cents": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "later_term": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "term_months",
+              "paid_months",
+              "free_months",
+              "due_today_cents",
+              "due_today",
+              "then_monthly_cents",
+              "then_monthly",
+              "renews_at"
+            ],
+            "additionalProperties": false
           }
         },
         "required": [
@@ -492,32 +932,19 @@
           "terms_sha256",
           "never_sell",
           "terms_text",
-          "next_step"
+          "next_step",
+          "agent_clause"
         ],
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false
-      },
-      "annotations": {
-        "title": "Get the lease terms",
-        "readOnlyHint": true,
-        "destructiveHint": false,
-        "idempotentHint": true,
-        "openWorldHint": false
-      },
-      "_meta": {
-        "securitySchemes": [
-          {
-            "type": "noauth"
-          }
-        ]
       }
     },
     {
       "name": "how_to_rent",
-      "title": "How to rent",
+      "title": "How to rent a domain",
       "description": "Returns the exact steps for this agent and its human to rent a name and point its DNS, with every URL; call it once the user has picked a name.",
       "inputSchema": {
         "type": "object",
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
         "properties": {
           "host": {
             "type": "string",
@@ -530,10 +957,24 @@
             "type": "string",
             "maxLength": 64
           }
-        },
-        "$schema": "https://json-schema.org/draft/2020-12/schema"
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "title": "How to rent a domain"
+      },
+      "_meta": {
+        "securitySchemes": [
+          {
+            "type": "noauth"
+          }
+        ]
       },
       "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
         "properties": {
           "host": {
@@ -612,30 +1053,16 @@
           "manage_api",
           "note"
         ],
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false
-      },
-      "annotations": {
-        "title": "How to rent",
-        "readOnlyHint": true,
-        "destructiveHint": false,
-        "idempotentHint": true,
-        "openWorldHint": false
-      },
-      "_meta": {
-        "securitySchemes": [
-          {
-            "type": "noauth"
-          }
-        ]
       }
     },
     {
       "name": "start_rent",
-      "title": "Start a rent",
-      "description": "Starts renting one listed name for a term (12, 6 or 1 month) and returns an approval_url for the human to open: they sign in (an email code, then a passkey or authenticator app), pass the identity check, sign the lease and pay by card, and the fixed-term lease starts on payment with no refunds after activation; names are rented for business or other commercial use only. Call it once the user has chosen the name and term. A rented or unheld name answers taken or not_listed with listed alternatives; a mandate (pre-authorized agent rent) is not available yet.",
+      "title": "Start a domain rental",
+      "description": "Starts renting one name for a term (1 to 12 months, as get_name lists them for the name). If your human created a mandate on the site's security page and gave you its key, pass it as mandate.authorization_ref: the rent is checked against their limits at the published price, they are emailed, and unless they stop it within 24 hours the lease forms under clause 16 and their saved card is charged; they can leave any day, with no refund for leaving early; poll get_rent_status. Without a mandate it returns an approval_url for the human to open: they sign in (an email code, then a passkey or authenticator app), sign the lease and pay by card, then pass the identity check before DNS control (the payment is refunded in full if it does not pass within 7 days, or if we cannot give them DNS control within 3 days of their verification). Names are rented for business or other commercial use only. A name that is not available to rent answers taken or not_listed with alternatives. To try the whole rent with nothing real, call start_rent with host sandbox.example: no person, no payment, no lease, and get_rent_status walks it from waiting to signing to active one minute apart. A .com, .net, .app, .dev or .org from $15 for the first 12 months, then $35 a year. One charge covers each 12 months and does not come back unless the ID check fails or we cannot give DNS control. The name is rented, never owned. get_name gives a name's own price.",
       "inputSchema": {
         "type": "object",
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
         "properties": {
           "host": {
             "type": "string",
@@ -645,11 +1072,20 @@
           },
           "term_months": {
             "default": 12,
-            "description": "The term: 12, 6 or 1 month. The 12 month rate is the listed rate; shorter terms cost more per month.",
+            "description": "The term in months: any whole number from 1 to 12. A 1 month term renews each month at the same rent until cancelled. For a name with a year offer, the 12 month term is that offer, one charge at the start.",
             "type": "number",
             "enum": [
               12,
+              11,
+              10,
+              9,
+              8,
+              7,
               6,
+              5,
+              4,
+              3,
+              2,
               1
             ]
           },
@@ -659,44 +1095,50 @@
             "maxLength": 64
           },
           "mandate": {
-            "description": "A pre-authorization from the human for an agent-completed rent. Not available yet: the answer is mandate_unavailable and approval_url still works.",
+            "description": "A mandate your human created so you can finish one rent inside their limits. Leave it out to get an approval_url instead.",
             "type": "object",
             "properties": {
-              "max_monthly_cents": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 9007199254740991,
-                "description": "The most per month the human pre-authorized, in cents."
-              },
-              "max_term_months": {
-                "type": "number",
-                "enum": [
-                  12,
-                  6,
-                  1
-                ],
-                "description": "The longest term the human pre-authorized: 12, 6 or 1 month."
-              },
               "authorization_ref": {
                 "type": "string",
                 "minLength": 1,
                 "maxLength": 128,
-                "description": "The id of the authorization the human recorded."
+                "description": "The mandate key (rdm_ and 40 letters and digits) your human created on the security page of their account. The limits are read from the mandate, never from you."
               }
             },
             "required": [
-              "max_monthly_cents",
-              "max_term_months",
               "authorization_ref"
             ]
+          },
+          "point_to": {
+            "description": "Where the name should send visitors once the lease starts: an https address of the renter's own site, like https://shop.example.com. Your human sees it and approves it with the rent, and it goes on once the lease starts and their identity check passes. Leave it out to point the name later. Not every name can forward yet; the answer says so when this one cannot.",
+            "type": "string",
+            "maxLength": 600
+          },
+          "partner": {
+            "description": "Optional. The word rentadomain.sh gave to the site or tool that sends this renter. Send it only if you were given one. That partner is paid if the person approves the rent, so tell them before they do. It is not used with a mandate key.",
+            "type": "string"
           }
         },
         "required": [
           "host"
-        ],
-        "$schema": "https://json-schema.org/draft/2020-12/schema"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "title": "Start a domain rental"
+      },
+      "_meta": {
+        "securitySchemes": [
+          {
+            "type": "noauth"
+          }
+        ]
       },
       "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
         "properties": {
           "intent_id": {
@@ -737,7 +1179,10 @@
               "waiting",
               "mandate_unavailable",
               "taken",
-              "not_listed"
+              "not_listed",
+              "mandate_pending",
+              "mandate_refused",
+              "invalid_point"
             ]
           },
           "approval_url": {
@@ -800,6 +1245,64 @@
                 },
                 "rent_url": {
                   "type": "string"
+                },
+                "offer": {
+                  "type": "object",
+                  "properties": {
+                    "term_months": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "paid_months": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "free_months": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "due_today_cents": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "due_today": {
+                      "type": "string"
+                    },
+                    "then_monthly_cents": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "then_monthly": {
+                      "type": "string"
+                    },
+                    "renews_at": {
+                      "type": "string"
+                    },
+                    "later_term_cents": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "later_term": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "term_months",
+                    "paid_months",
+                    "free_months",
+                    "due_today_cents",
+                    "due_today",
+                    "then_monthly_cents",
+                    "then_monthly",
+                    "renews_at"
+                  ],
+                  "additionalProperties": false
                 }
               },
               "required": [
@@ -815,6 +1318,82 @@
           },
           "next_step": {
             "type": "string"
+          },
+          "window_ends_at": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "point_to": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "offer": {
+            "type": "object",
+            "properties": {
+              "term_months": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "paid_months": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "free_months": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "due_today_cents": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "due_today": {
+                "type": "string"
+              },
+              "then_monthly_cents": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "then_monthly": {
+                "type": "string"
+              },
+              "renews_at": {
+                "type": "string"
+              },
+              "later_term_cents": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "later_term": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "term_months",
+              "paid_months",
+              "free_months",
+              "due_today_cents",
+              "due_today",
+              "then_monthly_cents",
+              "then_monthly",
+              "renews_at"
+            ],
+            "additionalProperties": false
           }
         },
         "required": [
@@ -829,30 +1408,16 @@
           "alternatives",
           "next_step"
         ],
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false
-      },
-      "annotations": {
-        "title": "Start a rent",
-        "readOnlyHint": false,
-        "destructiveHint": false,
-        "idempotentHint": false,
-        "openWorldHint": false
-      },
-      "_meta": {
-        "securitySchemes": [
-          {
-            "type": "noauth"
-          }
-        ]
       }
     },
     {
       "name": "get_rent_status",
-      "title": "Get a rent status",
-      "description": "Reports where a rent started by start_rent stands: waiting (the human has not opened approval_url), signing, active (with the lease and its dashboard URL), failed, expired, or taken (someone else rented the name first). Poll it after handing over approval_url.",
+      "title": "Check a domain rental",
+      "description": "Reports where a rent started by start_rent stands: waiting (the human has not pressed Approve on approval_url yet, and may be signing in), signing, pending (a mandate rent inside the human's 24 hour window to stop it; window_ends_at says when it forms), stopped (the human stopped it; nothing was charged), active (with the lease and its dashboard URL), failed, expired, taken (someone else rented the name first), or unknown (no rent has that intent_id). While the rent is unfinished, or expired after the human approved, stage says what the human has left: sign, payment or activating (paid, the lease is starting). Once paid and active, until the identity check passes, it says identity_needed, identity_in_review or identity_failed: DNS control waits on that check. For a rent started with point_to, it reports the forward in point: switched on once the lease starts and the human's identity check passes, if they approved it at signing, and tried again here if that did not work.",
       "inputSchema": {
         "type": "object",
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
         "properties": {
           "intent_id": {
             "type": "string",
@@ -863,10 +1428,24 @@
         },
         "required": [
           "intent_id"
-        ],
-        "$schema": "https://json-schema.org/draft/2020-12/schema"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "title": "Check a domain rental"
+      },
+      "_meta": {
+        "securitySchemes": [
+          {
+            "type": "noauth"
+          }
+        ]
       },
       "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
         "properties": {
           "intent_id": {
@@ -887,7 +1466,9 @@
               "failed",
               "expired",
               "taken",
-              "unknown"
+              "unknown",
+              "pending",
+              "stopped"
             ]
           },
           "origin": {
@@ -965,6 +1546,67 @@
           },
           "next_step": {
             "type": "string"
+          },
+          "stage": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "sign",
+                  "payment",
+                  "activating",
+                  "identity_needed",
+                  "identity_in_review",
+                  "identity_failed"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "window_ends_at": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "point": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "target": {
+                    "type": "string"
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "forwarding",
+                      "waiting_for_lease",
+                      "not_approved",
+                      "refused",
+                      "stopped"
+                    ]
+                  },
+                  "reason": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "target",
+                  "status",
+                  "reason"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -976,39 +1618,17 @@
           "reason",
           "next_step"
         ],
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false
-      },
-      "annotations": {
-        "title": "Get a rent status",
-        "readOnlyHint": true,
-        "destructiveHint": false,
-        "idempotentHint": true,
-        "openWorldHint": false
-      },
-      "_meta": {
-        "securitySchemes": [
-          {
-            "type": "noauth"
-          }
-        ]
       }
     }
   ],
   "resources": [
     {
+      "uri": "rentadomain://terms",
       "name": "lease-terms",
       "title": "Lease template",
-      "uri": "rentadomain://terms",
-      "description": "The lease every renter signs, rendered for example.com at the lowest listed rate. The real price and bounds for a name come from get_lease_terms.",
+      "description": "The lease every renter signs, rendered for example.com at the lowest rate, then clause 16 apart, which applies only to a lease an agent forms under a mandate. The real price and bounds for a name come from get_lease_terms.",
       "mimeType": "text/plain"
-    },
-    {
-      "name": "rent-card",
-      "title": "Rent card",
-      "uri": "ui://rentadomain/rent-card-v1.html",
-      "description": "The card a chat shows for a name search or one name: each term with its monthly rent and total, the billing facts and a Rent button.",
-      "mimeType": "text/html;profile=mcp-app"
     }
   ],
   "prompts": [
