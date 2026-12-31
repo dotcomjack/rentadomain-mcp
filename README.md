@@ -35,7 +35,8 @@ https://rentadomain.sh/for-agents
 | start_rent | Starts a rent and returns an approval link for the person |
 | get_rent_status | The state of a rent the agent started |
 
-An agent finds and prices a name and starts the rent. The person approves, signs, pays and passes an identity check.
+An agent finds names, reads the price and can start the rent for most of them. The person approves, signs, pays and passes
+an identity check.
 
 To try it with nothing real, call start_rent with the host sandbox.example, then get_rent_status.
 
